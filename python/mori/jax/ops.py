@@ -261,12 +261,6 @@ class EpDispatchCombineOp:
         inter_node_send_map=None,
     ):
         n_tokens = self.config.max_num_inp_token_per_rank
-        if indices.shape[0] > n_tokens:
-            raise ValueError(
-                f"combine indices rows ({indices.shape[0]}) exceed "
-                f"max_num_inp_token_per_rank ({n_tokens}); pass this rank's own "
-                "token indices, not the received dispatch indices"
-            )
         has_weights = weights is not None
         # Routing mode gathers from caller-owned maps/count rather than handle state
         # and skips resetting the handle's shared receive count.
@@ -288,6 +282,12 @@ class EpDispatchCombineOp:
         elif total_recv is not None or src_map is not None:
             raise ValueError(
                 "`total_recv` and `src_map` are valid only with combine `routing`"
+            )
+        if indices is not None and indices.shape[0] > n_tokens:
+            raise ValueError(
+                f"combine indices rows ({indices.shape[0]}) exceed "
+                f"max_num_inp_token_per_rank ({n_tokens}); pass this rank's own "
+                "token indices, not the received dispatch indices"
             )
         outputs = [
             jax.ShapeDtypeStruct((n_tokens, self.config.hidden_dim), input.dtype)
