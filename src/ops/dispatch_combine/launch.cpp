@@ -661,6 +661,14 @@ void LaunchCombine(EpDispatchCombineHandle& handle, void* input, void* weights, 
     default:
       throw std::runtime_error("Unsupported combine kernel_type");
   }
+
+  if (routing_dest_map != nullptr) {
+    // Routing-driven combine gathers from the caller's `total_recv` and the kernel skips its
+    // end-of-combine reset of totalRecvTokenNum, so the handle's own counter is never cleared.
+    // Zero it here (stream-ordered) so a later non-routing dispatch does not accumulate on top of
+    // a stale count and eventually overrun its staging buffers.
+    HIP_RUNTIME_CHECK(hipMemsetAsync(handle.totalRecvTokenNum, 0, sizeof(index_t), stream));
+  }
 }
 
 // -----------------------------------------------------------------------
